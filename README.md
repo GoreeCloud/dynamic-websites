@@ -30,4 +30,4 @@ Document integration contracts and test evidence before claiming adoption. Do no
 No production listener, DNS change, data migration, telemetry or credential storage is authorized by this repository creation. Public disclosure, technology selection and deployment are separate decisions. Keep secrets, family data and private operational records outside Git.
 
 ## Documentation authority
-OpenCloud retains canonical governance and operational records; this repository owns its source and source-facing documentation. No license is asserted for imported code; repository-specific license review is required before implementation/distribution.
+OpenCloud retains canonical governance and operational records; this repository owns its source and source-facing documentation. The original repository documentation is licensed under [Apache-2.0](LICENSE), copyright (c) 2026 GoreeCloud. Trademark rights are separate. No third-party source or assets have been imported. Future code and dependencies require provenance, compatibility and attribution review before adoption or distribution.
