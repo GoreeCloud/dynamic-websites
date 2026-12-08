@@ -1,6 +1,6 @@
 # GoreeCloud Dynamic Websites
 
-**Status:** Planning and documentation foundation — no runtime, release or deployment yet.
+**Status:** Development foundation — in-process request policy and inspection CLI; no frontend, listener, release or deployment.
 
 ## Purpose
 Provide a privacy-first, self-hosted foundation for developing and maintaining GoreeCloud websites that require server-side rendering, authenticated interactions, live content, APIs or persistent application data.
@@ -27,7 +27,11 @@ Document integration contracts and test evidence before claiming adoption. Do no
 - Self-hosted deployment on approved infrastructure, isolated previews, health checks, backups, tested recovery and rollback.
 - Responsive accessible interfaces and official website, GitHub profile, approved social links and repository link in applicable settings.
 
-No production listener, DNS change, data migration, telemetry or credential storage is authorized by this repository creation. Public disclosure, technology selection and deployment are separate decisions. Keep secrets, family data and private operational records outside Git.
+No production listener, DNS change, data migration, telemetry or credential storage is authorized by this development foundation. Public disclosure, technology selection and deployment are separate decisions. Keep secrets, family data and private operational records outside Git.
 
 ## Documentation authority
 OpenCloud retains canonical governance and operational records; this repository owns its source and source-facing documentation. The original repository documentation is licensed under [Apache-2.0](LICENSE), copyright (c) 2026 GoreeCloud. Trademark rights are separate. No third-party source or assets have been imported. Future code and dependencies require provenance, compatibility and attribution review before adoption or distribution.
+
+## Development checks
+
+Node.js 24 (verified target runtime; no npm dependencies). Run `node --test tests/*.test.mjs` and `node src/cli.mjs capabilities`. The core is a pure, in-process request dispatcher, not an HTTP server. See [architecture](docs/ARCHITECTURE.md), [integrations](docs/INTEGRATIONS.md) and [security](docs/SECURITY.md). React/TypeScript is the proposed browser UI; not installed or implemented yet. No framework compliance or release eligibility is claimed.
