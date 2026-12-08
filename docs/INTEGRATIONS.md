@@ -2,7 +2,7 @@
 
 | Authority | Planned contract | Current status |
 | --- | --- | --- |
-| GoreeCloud UI | Stable web tokens, components and accessible React composition | Applicable to frontend; pending |
+| GoreeCloud UI | Stable web tokens, components and accessible React composition | Applicable; preview uses pinned Stable CSS, full integration and accessibility qualification pending |
 | GoreeCloud Mesh | Versioned scoped API/MCP/webhook adapters | Applicable to future cross-service access; pending |
 | GoreeCloud Identity | Authoritative identity/session and authorization, deny on outage | Applicable to private routes; pending, no credentials |
 | Open Sync | Consent-scoped application state, conflicts and recovery | Applicable when cloud application-state sync is introduced; pending, no state |

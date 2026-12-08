@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.gc-app { --preview-width: 72rem; }
+.gc-container { max-inline-size: var(--preview-width); }
+.masthead { border-block-end: 1px solid var(--gc-outline-soft); }
+.masthead-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--gc-space-3); padding-block:var(--gc-space-4); }
+.wordmark { font-weight:760; color:var(--gc-text); text-decoration:none; }
+.intro { padding-block:clamp(3rem, 9vw, 7rem) var(--gc-space-12); max-inline-size:55rem; }
+.eyebrow { font-weight:650; color:var(--gc-text-soft); }
+.intro h1 { font-size:clamp(2.3rem,6vw,4.7rem); letter-spacing:-.045em; line-height:1.08; margin-block:var(--gc-space-3) var(--gc-space-5); }
+.lead { font-size:clamp(1.1rem,2.5vw,1.5rem); max-inline-size:42rem; line-height:1.5; }
+.scope { color:var(--gc-text-soft); max-inline-size:45rem; }
+.content-section { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:var(--gc-space-8); border-block-start:1px solid var(--gc-outline-soft); padding-block:var(--gc-space-8); }
+.content-section h2 { margin-block-start:0; font-size:1.5rem; }
+.platform-list { margin:0; }
+.platform-row { display:flex; justify-content:space-between; align-items:baseline; gap:var(--gc-space-3); padding-block:var(--gc-space-3); border-block-end:1px solid var(--gc-outline-soft); }
+.platform-row dt { font-weight:650; }
+.platform-row dd { margin:0; color:var(--gc-text-soft); text-align:end; }
+.available-list { margin:0; padding-inline-start:var(--gc-space-5); }
+.available-list li+li { margin-block-start:var(--gc-space-3); }
+.footer { padding-block:var(--gc-space-8); border-block-start:1px solid var(--gc-outline-soft); color:var(--gc-text-soft); }
+.footer nav { display:flex; flex-wrap:wrap; gap:var(--gc-space-5); }
+.footer a { color:var(--gc-text); text-underline-offset:.2em; }
+.skip-link { position:absolute; inset-inline-start:var(--gc-space-3); inset-block-start:var(--gc-space-3); transform:translateY(-200%); padding:var(--gc-space-3); background:var(--gc-surface); color:var(--gc-text); z-index:2; }
+.skip-link:focus { transform:none; }
+@media (max-width: 42rem) { .content-section { grid-template-columns:1fr; gap:var(--gc-space-3); } .platform-row { flex-wrap:wrap; } }
