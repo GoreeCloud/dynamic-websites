@@ -1,6 +1,6 @@
 # GoreeCloud Dynamic Websites
 
-**Status:** Development foundation — in-process request policy and inspection CLI; no frontend, listener, release or deployment.
+**Status:** Development foundation — in-process request policy, inspection CLI and offline-rendered React preview; no listener, release or deployment.
 
 ## Purpose
 Provide a privacy-first, self-hosted foundation for developing and maintaining GoreeCloud websites that require server-side rendering, authenticated interactions, live content, APIs or persistent application data.
@@ -34,4 +34,4 @@ OpenCloud retains canonical governance and operational records; this repository 
 
 ## Development checks
 
-Node.js 24 (verified target runtime; no npm dependencies). Run `node --test tests/*.test.mjs` and `node src/cli.mjs capabilities`. The core is a pure, in-process request dispatcher, not an HTTP server. See [architecture](docs/ARCHITECTURE.md), [integrations](docs/INTEGRATIONS.md) and [security](docs/SECURITY.md). React/TypeScript is the proposed browser UI; not installed or implemented yet. No framework compliance or release eligibility is claimed.
+Node.js 24, React/React DOM 19.3.1, TypeScript 5.9.3, and GoreeCloud UI Stable 1.0.0. Review the exact lockfile and use `npm ci --ignore-scripts --no-audit --no-fund`, then `npm run typecheck`, `npm test`, and `npm run preview`. The last command creates a new private temporary directory and prints the path to its locally viewable index.html; it does not open a listener. `node src/cli.mjs capabilities` inspects the independent, dependency-free policy. No live service or release eligibility is claimed. See [frontend qualification](docs/FRONTEND.md), [architecture](docs/ARCHITECTURE.md), [integrations](docs/INTEGRATIONS.md) and [security](docs/SECURITY.md).

@@ -1,6 +1,6 @@
 # Dynamic Websites architecture — development proposal
 
-The independent ownership boundary is shared web runtime/policy and composition conventions, not product-specific APIs or business records. Keep the static homepage under static-websites. Prefer React with TypeScript for future browser composition, using the released GC UI web foundation rather than recreating its tokens. Selection is provisional pending version, provenance, lockfile, vulnerability and browser qualification. Node 24 built-ins provide an isolated, dependency-free reference core; the core is not a browser frontend.
+The independent ownership boundary is shared web runtime/policy and composition conventions, not product-specific APIs or business records. Keep the static homepage under static-websites. The development preview uses React 19.3.1 with TypeScript 5.9.3, consuming released GC UI 1.0.0 stylesheet assets. Browser and production qualification remain pending. Node 24 built-ins provide an isolated, dependency-free reference core; the core is not a browser frontend.
 
 ## Phase 1
 
@@ -13,7 +13,7 @@ React presentation and SSR composition -> website adapter -> request policy -> e
 ## Acceptance milestones
 
 1. Pure request-policy tests and exact-source CI.
-2. Qualified frontend dependency selection, SSR prototype, GC UI consumption and accessibility checks.
+2. SSR preview and GC UI asset consumption implemented in development; browser, accessibility, interactive runtime and production qualification pending.
 3. Real per-platform integrations, contract and negative testing; optional analytics opt-in, never tracking.
 4. Isolated self-host deployment with approved hostname, private ingress, least privilege, health and rollback.
 5. Independent security, privacy, recovery and release review. No release designation from this roadmap.
