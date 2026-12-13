@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {createIdentityClient} from './client.mjs';
+import {createSessionBoundary,createPrivateStatusDispatcher} from './session-boundary.mjs';
 
 const issuer='https://identity.example.invalid/realms/synthetic', redirectUri='https://website.example.invalid/auth/callback';
 const clientId='website-fixture', clientSecret='synthetic-fixture-only';
@@ -97,4 +98,36 @@ test('configuration rejects insecure URLs and off-origin discovery endpoints',as
   await assert.rejects(createIdentityClient({...base,redirectUri:redirectUri+'?next=x'}),/HTTPS/);
   t.mock.method(globalThis,'fetch',async()=>json({...metadata,token_endpoint:'https://other.example.invalid/token'}));
   await assert.rejects(createIdentityClient(base),/did not complete/);
+});
+
+test('verified adapter principal composes with bounded sessions and explicit authorization',async t=>{
+  let nonce;
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    assert.equal(opts.redirect,'error');
+    switch(String(url)){
+      case issuer+'/.well-known/openid-configuration':return json(metadata);
+      case auth+'token':return json({access_token:'synthetic-access',token_type:'Bearer',id_token:jwt(nonce)});
+      case auth+'certs':return json({keys:[jwk]});
+      case auth+'userinfo':return json({sub:'synthetic-user'});
+      default:assert.fail('Unexpected destination');
+    }
+  });
+  const sessions=createSessionBoundary({issuer});
+  const client=await createIdentityClient({issuer,redirectUri,clientId,clientSecret,transactions:sessions.transactions});
+  const target=new URL(await client.begin(binding));
+  nonce=target.searchParams.get('nonce');
+  const response=redirectUri+'?'+new URLSearchParams({code:'synthetic-code',state:target.searchParams.get('state'),iss:issuer});
+  const verified=await client.finish(binding,response);
+  const session=sessions.establish(verified);
+  assert(session);
+  const path='/api/v1/private/status';
+  const denied=createPrivateStatusDispatcher({sessions,authorize:()=>false});
+  assert.equal((await denied('GET',path,session)).status,403);
+  const permitted=createPrivateStatusDispatcher({sessions,authorize:(p,action)=>p.issuer===issuer&&p.subject==='synthetic-user'&&action==='private:status:read'});
+  const result=await permitted('GET',path,session);
+  assert.equal(result.status,200);
+  assert.deepEqual(JSON.parse(result.body),{status:'authorized'});
+  assert(sessions.terminate(session));
+  assert.equal((await permitted('GET',path,session)).status,401);
+  await assert.rejects(client.finish(binding,response),/did not complete/);
 });
