@@ -1,5 +1,12 @@
 # GoreeCloud Dynamic Websites
 
+| Document control | Value |
+| --- | --- |
+| Internal document revision | rev.1 |
+| External document version | 0.1 (development draft) |
+| Last edited | 2026-12-13T14:16:36+00:00 |
+| Status | Development candidate; not release-qualified |
+
 **Status:** Development foundation — in-process request policy, inspection CLI and offline-rendered React preview; no listener, release or deployment.
 
 ## Purpose
@@ -31,6 +38,10 @@ No production listener, DNS change, data migration, telemetry or credential stor
 
 ## Documentation authority
 OpenCloud retains canonical governance and operational records; this repository owns its source and source-facing documentation. The original repository documentation is licensed under [Apache-2.0](LICENSE), copyright (c) 2026 GoreeCloud. Trademark rights are separate. No third-party source or assets have been imported. Future code and dependencies require provenance, compatibility and attribution review before adoption or distribution.
+
+## Identity integration
+
+See [server-side Sign In with Identity](docs/IDENTITY.md) for the reviewed development adapter and required host session/authorization boundaries. No listener or production authentication is enabled.
 
 ## Development checks
 

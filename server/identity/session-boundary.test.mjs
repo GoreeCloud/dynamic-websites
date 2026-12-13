@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSessionBoundary,createPrivateStatusDispatcher} from './session-boundary.mjs';
+import {dispatch as publicDispatch} from '../../src/core.mjs';
+
+const issuer='https://identity.example.invalid/realms/synthetic';
+const initial=1700000000000;
+const principal={issuer,subject:'synthetic-a',authenticatedAt:initial/1000};
+const a='a'.repeat(43),b='b'.repeat(43),state='s'.repeat(43);
+const tx={state,nonce:'n'.repeat(43),verifier:'v'.repeat(43),fresh:false,expiresAt:initial+120000};
+
+test('transaction replacement, capacity, isolation, one-time consumption and expiry',async()=>{
+  let time=initial;
+  const s=createSessionBoundary({issuer,capacity:2,now:()=>time});
+  assert.equal(await s.transactions.put(a,tx),true);
+  assert.equal(await s.transactions.put(b,{...tx,expiresAt:initial+120001}),false);
+  assert.equal(await s.transactions.put(b,{...tx,state:b}),true);
+  assert.equal(await s.transactions.put('c'.repeat(43),tx),false);
+  assert.equal(await s.transactions.take(a,b),null);
+  assert.equal(await s.transactions.put(a,{...tx,state:a}),true);
+  assert.equal(await s.transactions.take(a,state),null);
+  const outcomes=await Promise.all([s.transactions.take(a,a),s.transactions.take(a,a)]);
+  assert.equal(outcomes.filter(Boolean).length,1);
+  assert.equal((await s.transactions.take(b,b)).state,b);
+  assert.equal(await s.transactions.put(a,tx),true);
+  time+=120000;
+  assert.equal(await s.transactions.take(a,state),null);
+  assert.equal(await s.transactions.put(a,tx),false);
+});
+test('sessions are independent, bounded, minimal and expire server-side',()=>{
+  let time=initial;
+  const s=createSessionBoundary({issuer,capacity:2,now:()=>time});
+  assert.equal(s.establish({...principal,issuer:'https://other.example.invalid/realms/synthetic'}),null);
+  assert.equal(s.establish({...principal,authenticatedAt:initial/1000+3600}),null);
+  const first=s.establish({...principal,access_token:'must-not-store'}),second=s.establish({...principal,subject:'synthetic-b'});
+  assert(first&&second&&first!==second);
+  assert.deepEqual(s.lookup(first),principal);
+  assert.equal(s.establish(principal),null);
+  assert.equal(s.terminate(first),true);
+  assert.equal(s.lookup(first),null);
+  assert.equal(s.lookup(second).subject,'synthetic-b');
+  assert.equal(s.terminate(first),false);
+  const replacement=s.establish(principal);
+  assert.notEqual(replacement,first);
+  time+=300000;
+  assert.equal(s.lookup(replacement),null);
+  assert.equal(s.lookup(second),null);
+});
+test('protected status requires a current session and explicit permission; public routes stay unchanged',async()=>{
+  const s=createSessionBoundary({issuer,now:()=>initial});
+  const first=s.establish(principal),second=s.establish({...principal,subject:'synthetic-b'});
+  let allowed=true;
+  const route=createPrivateStatusDispatcher({sessions:s,authorize:(p,permission)=>allowed&&p.subject==='synthetic-a'&&permission==='private:status:read'});
+  const path='/api/v1/private/status';
+  assert.equal((await route('GET',path,undefined)).status,401);
+  assert.equal((await route('GET',path,second)).status,403);
+  assert.equal((await route('GET',path,first)).status,200);
+  assert.equal((await route('HEAD',path,first)).body,'');
+  assert.equal((await route('POST',path,first)).status,405);
+  assert.equal((await route('GET',path+'?x=1',first)).status,404);
+  allowed=false;
+  assert.equal((await route('GET',path,first)).status,403);
+  const failing=createPrivateStatusDispatcher({sessions:s,authorize:()=>{throw Error('synthetic-secret');}});
+  const r=await failing('GET',path,first);
+  assert.equal(r.status,503);
+  assert(!r.body.includes('synthetic-secret'));
+  assert.equal(r.headers['cache-control'],'no-store');
+  const race=createPrivateStatusDispatcher({sessions:s,authorize:async()=>{s.terminate(first);return true;}});
+  assert.equal((await race('GET',path,first)).status,401);
+  assert.equal(publicDispatch('GET',path).status,404);
+  assert.equal(publicDispatch('GET','/healthz').status,200);
+});
