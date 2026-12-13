@@ -21,6 +21,14 @@ jobs:
           node-version: "24"
       - name: Test isolated policy and CLI
         run: node --test tests/core.test.mjs
+      - name: Install locked server Identity dependencies
+        working-directory: server/identity
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Audit server Identity dependencies
+        working-directory: server/identity
+        run: npm audit --omit=dev --audit-level=high
+      - name: Test server Identity OIDC adapter
+        run: node --test server/identity/client.test.mjs
   frontend-preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

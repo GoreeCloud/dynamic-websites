@@ -1,0 +1,13 @@
+{
+  "name": "goreecloud-web-identity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "dependencies": {
+    "openid-client": "6.9.1"
+  }
+}
