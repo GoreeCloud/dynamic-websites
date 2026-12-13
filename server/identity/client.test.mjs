@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {createIdentityClient} from './client.mjs';
 import {createSessionBoundary,createPrivateStatusDispatcher} from './session-boundary.mjs';
+import {createIdentityRequestBoundary} from './request-boundary.mjs';
 
 const issuer='https://identity.example.invalid/realms/synthetic', redirectUri='https://website.example.invalid/auth/callback';
 const clientId='website-fixture', clientSecret='synthetic-fixture-only';
@@ -130,4 +131,93 @@ test('verified adapter principal composes with bounded sessions and explicit aut
   assert(sessions.terminate(session));
   assert.equal((await permitted('GET',path,session)).status,401);
   await assert.rejects(client.finish(binding,response),/did not complete/);
+});
+
+test('isolated request composition enforces cookie, CSRF, callback and permission boundaries',async t=>{
+  const origin='https://website.example.invalid';
+  const callback=origin+'/auth/identity/callback';
+  const start='/auth/identity/start',logout='/auth/identity/sign-out',path='/api/v1/private/status';
+  let nonce,exchanges=0,permit=true;
+  t.mock.method(globalThis,'fetch',async(url,opts)=>{
+    assert.equal(opts.redirect,'error');
+    switch(String(url)){
+      case issuer+'/.well-known/openid-configuration':return json(metadata);
+      case auth+'token':
+        exchanges++;
+        assert.equal(new URLSearchParams(opts.body).get('redirect_uri'),callback);
+        return json({access_token:'synthetic-access',token_type:'Bearer',id_token:jwt(nonce)});
+      case auth+'certs':return json({keys:[jwk]});
+      case auth+'userinfo':return json({sub:'synthetic-user'});
+      default:assert.fail('Unexpected destination');
+    }
+  });
+  const handle=await createIdentityRequestBoundary({origin,issuer,clientId,clientSecret,
+    authorize:(p,a)=>permit&&p.subject==='synthetic-user'&&p.issuer===issuer&&a==='private:status:read'});
+  const get=(path,cookie)=>handle(new Request(origin+path,{headers:cookie?{cookie}:{}}));
+  const post=(path,cookie,token,from=origin)=>handle(new Request(origin+path,{method:'POST',headers:{
+    cookie,origin:from,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({csrf_token:token})}));
+  const readForm=async r=>{
+    assert.equal(r.status,200);
+    assert.equal(r.headers.get('cache-control'),'no-store');
+    const text=await r.text();
+    const token=text.match(/name="csrf_token" value="([A-Za-z0-9_-]+)"/)?.[1];
+    assert(token);return token;
+  };
+  const readCookie=(r,name)=>{
+    const c=r.headers.getSetCookie().find(v=>v.startsWith(name+'='));
+    assert(c&&c.includes('; Secure; HttpOnly; SameSite=Lax;')&&c.includes('; Path=/;'));
+    assert(!c.includes('Domain='));
+    return c.split(';')[0];
+  };
+  assert.equal((await get(path)).status,401);
+  const page=await get(start),pre=readCookie(page,'__Host-gc-dw-pre'),csrf=await readForm(page);
+  const other=await get(start),otherPre=readCookie(other,'__Host-gc-dw-pre'),otherCsrf=await readForm(other);
+  assert.notEqual(pre,otherPre);
+  assert.equal((await post(start,pre,otherCsrf)).status,403);
+  assert.equal((await post(start,pre,csrf,'https://foreign.example.invalid')).status,403);
+  assert.equal((await post(start,'',csrf)).status,403);
+  assert.equal((await get(start,pre+'; '+pre)).status,400);
+  const oversized=await handle(new Request(origin+start,{method:'POST',headers:{cookie:pre,origin,'content-type':'application/x-www-form-urlencoded'},body:'csrf_token='+'x'.repeat(1025)}));
+  assert.equal(oversized.status,400);
+  const initiated=await post(start,pre,csrf);
+  assert.equal(initiated.status,303);
+  const target=new URL(initiated.headers.get('location'));
+  nonce=target.searchParams.get('nonce');
+  const cb='/auth/identity/callback?'+new URLSearchParams({code:'synthetic-code',state:target.searchParams.get('state'),iss:issuer});
+  assert.equal((await get(cb)).status,403);
+  assert.equal((await get(cb,otherPre)).status,403);
+  assert.equal(exchanges,0);
+  const results=await Promise.all([get(cb,pre),get(cb,pre)]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[303,403]);
+  const success=results.find(r=>r.status===303),session=readCookie(success,'__Host-gc-dw-session');
+  assert.notEqual(session.split('=')[1],pre.split('=')[1]);
+  assert(success.headers.getSetCookie().some(v=>v.startsWith('__Host-gc-dw-pre=;')&&v.includes('Max-Age=0')));
+  assert.equal(exchanges,1);
+  assert.equal((await get(cb,pre)).status,403);
+  assert.equal((await get(start,session)).status,409);
+  assert.equal((await get(path,session)).status,200);
+  permit=false;assert.equal((await get(path,session)).status,403);permit=true;
+  const token=await readForm(await get(logout,session));
+  assert.equal((await post(logout,session,csrf)).status,403);
+  assert.equal((await post(logout,session,token,'https://foreign.example.invalid')).status,403);
+  const ended=await post(logout,session,token);
+  assert.equal(ended.status,204);
+  assert(ended.headers.getSetCookie()[0].includes('Max-Age=0'));
+  assert.equal((await get(path,session)).status,401);
+  assert.equal((await post(logout,session,token)).status,403);
+  const newPage=await get(start,otherPre);
+  const replacement=readCookie(newPage,'__Host-gc-dw-pre'),replacementCsrf=await readForm(newPage);
+  assert.equal((await post(start,otherPre,otherCsrf)).status,403);
+  const restarted=await post(start,replacement,replacementCsrf);
+  assert.equal(restarted.status,303);
+  const state=new URL(restarted.headers.get('location')).searchParams.get('state');
+  const cancelled='/auth/identity/callback?'+new URLSearchParams({state,iss:issuer,error:'access_denied',error_description:'untrusted-fixture-detail'});
+  const failed=await get(cancelled,replacement);
+  assert.equal(failed.status,400);
+  assert.equal(await failed.text(),'Sign-in did not complete. Start again.');
+  assert(failed.headers.getSetCookie().some(v=>v.startsWith('__Host-gc-dw-pre=;')&&v.includes('Max-Age=0')));
+  assert.equal((await get(cancelled,replacement)).status,403);
+  assert.equal((await get(path)).status,401);
+  assert.equal((await handle(new Request('https://foreign.example.invalid'+start))).status,400);
+  assert.equal(exchanges,1);
 });
